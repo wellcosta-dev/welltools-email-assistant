@@ -1,0 +1,12 @@
+data/*.db
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+._venv_tmp/
+.env
+.env.*
+data/config.json
+.claude/

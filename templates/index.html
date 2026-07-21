@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>welltools Email Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --border: #2a2d35;
+    --accent: #e8ff47;
+    --accent2: #47ffe8;
+    --danger: #ff4757;
+    --warn: #ffa502;
+    --ok: #2ed573;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo span { color: var(--text); }
+
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  .stat-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+  }
+  .stat-chip.warn { border-color: var(--warn); color: var(--warn); }
+  .stat-chip.ok { border-color: var(--ok); color: var(--ok); }
+
+  /* ── Layout ── */
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr 420px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-family: var(--mono);
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--surface2); color: var(--accent); }
+  .nav-item .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--warn);
+    color: #000;
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  .nav-item .badge.ok { background: var(--ok); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+  .btn-accent { background: var(--accent); color: #000; }
+  .btn-accent:hover { background: #d4e63d; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Email List ── */
+  .email-list-pane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+
+  .list-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .search-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .filter-tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+  .filter-tab {
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    user-select: none;
+    font-family: var(--mono);
+  }
+  .filter-tab:hover { color: var(--text); }
+  .filter-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .email-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .email-list::-webkit-scrollbar { width: 4px; }
+  .email-list::-webkit-scrollbar-track { background: transparent; }
+  .email-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .email-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    position: relative;
+  }
+  .email-item:hover { background: var(--surface2); }
+  .email-item.active { background: var(--surface2); border-left: 2px solid var(--accent); }
+  .email-item.unread .email-subject { color: var(--text); font-weight: 700; }
+
+  .email-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+  .email-from {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 160px;
+  }
+  .email-date {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .email-subject {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 3px;
+  }
+  .email-preview {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.7;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 5px;
+    flex-shrink: 0;
+  }
+  .dot-pending { background: var(--warn); }
+  .dot-replied { background: var(--ok); }
+  .dot-noreply { background: var(--muted); }
+
+  /* ── Detail pane ── */
+  .detail-pane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .detail-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    gap: 8px;
+  }
+  .detail-empty .big { font-size: 40px; }
+
+  .detail-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .detail-subject {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+  .detail-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .detail-meta span { color: var(--text); }
+
+  .detail-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .detail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    font-family: var(--mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .detail-body::-webkit-scrollbar { width: 4px; }
+  .detail-body::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* ── AI Panel ── */
+  .ai-panel {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .ai-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .ai-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+  }
+
+  .ai-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .ai-content::-webkit-scrollbar { width: 4px; }
+  .ai-content::-webkit-scrollbar-thumb { background: var(--border); }
+
+  .ai-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .spinner {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .no-reply-banner {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .no-reply-banner .icon { font-size: 28px; margin-bottom: 8px; }
+
+  .suggestion-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+    cursor: pointer;
+  }
+  .suggestion-card:hover { border-color: var(--accent); }
+  .suggestion-card.selected { border-color: var(--accent); background: rgba(232,255,71,0.04); }
+
+  .suggestion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  .suggestion-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .suggestion-card.selected .suggestion-label { color: var(--accent); }
+  .suggestion-num {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--border);
+  }
+  .suggestion-card.selected .suggestion-num { color: var(--accent); }
+
+  .suggestion-body {
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text);
+    white-space: pre-wrap;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  .feedback-section {
+    border-top: 1px solid var(--border);
+    padding: 14px 16px;
+    flex-shrink: 0;
+  }
+
+  .reject-area {
+    margin-top: 10px;
+  }
+  .textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    resize: vertical;
+    min-height: 70px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .textarea:focus { border-color: var(--accent); }
+  .textarea::placeholder { color: var(--muted); }
+
+  /* ── Settings Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 540px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 28px;
+  }
+  .modal-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    color: var(--accent);
+  }
+
+  .form-row { margin-bottom: 14px; }
+  .form-label {
+    display: block;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .form-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+
+  .form-section {
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+  }
+
+  .prompt-panel {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  .prompt-display {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px;
+    min-height: 120px;
+  }
+
+  .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-family: var(--mono); padding: 2px 7px; border-radius: 3px; }
+  .tag-warn { background: rgba(255,165,2,0.15); color: var(--warn); border: 1px solid rgba(255,165,2,0.3); }
+  .tag-ok { background: rgba(46,213,115,0.15); color: var(--ok); border: 1px solid rgba(46,213,115,0.3); }
+  .tag-info { background: rgba(71,255,232,0.1); color: var(--accent2); border: 1px solid rgba(71,255,232,0.25); }
+
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .gap-2 { gap: 8px; }
+  .mt-2 { margin-top: 8px; }
+  .text-muted { color: var(--muted); font-size: 12px; }
+  .text-sm { font-size: 12px; }
+
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 13px;
+    z-index: 200;
+    animation: slideIn 0.2s ease;
+    max-width: 300px;
+  }
+  .toast.ok { border-color: var(--ok); color: var(--ok); }
+  .toast.err { border-color: var(--danger); color: var(--danger); }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">WellTools <span>// Email Assistant</span></div>
+  <div class="header-actions">
+    <div class="stat-chip warn" id="statPending">⏳ 0 pending replies</div>
+    <div class="stat-chip ok" id="statReplied">✓ 0 replied</div>
+    <div class="stat-chip" id="statFeedback">🧠 0 learned</div>
+    <button class="btn btn-ghost btn-sm" onclick="syncEmails()" id="syncBtn">⟳ Sync</button>
+    <button class="btn btn-ghost btn-sm" onclick="showSettings()">⚙ Settings</button>
+  </div>
+</header>
+
+<div class="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">View</div>
+      <div class="nav-item active" data-status="all" onclick="setFilter('all', this)">
+        All <span id="navAll" class="badge ok">0</span>
+      </div>
+      <div class="nav-item" data-status="pending" onclick="setFilter('pending', this)">
+        Pending <span id="navPending" class="badge">0</span>
+      </div>
+      <div class="nav-item" data-status="replied" onclick="setFilter('replied', this)">
+        Replied <span id="navReplied" class="badge ok">0</span>
+      </div>
+      <div class="nav-item" data-status="no_reply" onclick="setFilter('no_reply', this)">
+        No reply needed <span id="navNoReply" class="badge ok">0</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">AI System Prompt</div>
+      <div class="nav-item" onclick="showPromptPanel()">View system prompt</div>
+      <div class="nav-item" onclick="generatePrompt()" id="generateBtn">⚡ Generate...</div>
+    </div>
+  </div>
+
+  <!-- Email List -->
+  <div class="email-list-pane">
+    <div class="list-header">
+      <input class="search-input" type="text" placeholder="Search..." id="searchInput" oninput="debounceSearch()">
+    </div>
+    <div class="filter-tabs">
+      <div class="filter-tab active" data-status="all" onclick="setFilter('all', this)">All</div>
+      <div class="filter-tab" data-status="pending" onclick="setFilter('pending', this)">Pending</div>
+      <div class="filter-tab" data-status="replied" onclick="setFilter('replied', this)">Replied</div>
+      <div class="filter-tab" data-status="no_reply" onclick="setFilter('no_reply', this)">Auto</div>
+    </div>
+    <div class="email-list" id="emailList">
+      <div style="padding:24px; color: var(--muted); text-align:center; font-size:13px;">
+        Loading...
+      </div>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+  <!-- Detail + AI -->
+  <div style="display:flex; flex-direction:column; overflow:hidden; grid-column: 3; border-left: 1px solid var(--border);">
+    <!-- Detail Pane (top half) -->
+    <div class="detail-pane" id="detailPane" style="flex:1; border-bottom:1px solid var(--border); min-height:0;">
+      <div class="detail-empty" id="detailEmpty">
+        <div class="big">✉</div>
+        <div>Select an email from the list</div>
+      </div>
+      <div id="detailContent" class="hidden" style="display:flex; flex-direction:column; height:100%;">
+        <div class="detail-header">
+          <div class="detail-subject" id="detailSubject"></div>
+          <div class="detail-meta">
+            <div>From: <span id="detailFrom"></span></div>
+            <div>Date: <span id="detailDate"></span></div>
+          </div>
+          <div class="detail-actions">
+            <button class="btn btn-ghost btn-sm" onclick="loadSuggestions()" id="suggestBtn">🤖 AI suggestions</button>
+            <button class="btn btn-ghost btn-sm" onclick="markNoReply()">🚫 No reply needed</button>
+            <button class="btn btn-ghost btn-sm" onclick="markReplied()">✓ Mark as replied</button>
+          </div>
+        </div>
+        <div class="detail-body" id="detailBody"></div>
+      </div>
+    </div>
+
+    <!-- AI Panel (bottom half) -->
+    <div class="ai-panel" style="height:360px; flex-shrink:0;">
+      <div class="ai-header">
+        <div class="ai-title">AI REPLY SUGGESTIONS</div>
+        <div id="aiStatus" class="text-muted text-sm"></div>
+      </div>
+      <div class="ai-content" id="aiContent">
+        <div style="color:var(--muted); font-size:12px; font-family:var(--mono); padding:8px;">
+          Select an email, then click the "AI suggestions" button.
+        </div>
+      </div>
+      <div class="feedback-section" id="feedbackSection" style="display:none;">
+        <div class="flex gap-2">
+          <button class="btn btn-accent btn-sm" onclick="submitFeedback()" id="acceptBtn" disabled>✓ Accept and mark</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleReject()">✗ None are suitable</button>
+        </div>
+        <div class="reject-area hidden" id="rejectArea">
+          <textarea class="textarea mt-2" id="rejectReason" placeholder="Why is it not suitable? (optional, helps the system learn)"></textarea>
+          <textarea class="textarea mt-2" id="customReply" placeholder="Write your own reply (optional)"></textarea>
+          <button class="btn btn-ghost btn-sm mt-2" onclick="submitRejection()">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay hidden" id="settingsModal" onclick="closeIfOverlay(event)">
+  <div class="modal">
+    <div class="modal-title">⚙ Settings</div>
+
+    <div class="form-section">IMAP Inbox</div>
+    <div class="form-row">
+      <label class="form-label">IMAP Host</label>
+      <input class="form-input" id="cfgImapHost" placeholder="mail.example.com">
+    </div>
+    <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <label class="form-label">Port</label>
+        <input class="form-input" id="cfgImapPort" placeholder="993">
+      </div>
+      <div>
+        <label class="form-label">Months to look back</label>
+        <input class="form-input" id="cfgSyncMonths" placeholder="3">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Email address</label>
+      <input class="form-input" id="cfgImapUser" placeholder="info@example.com">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" id="cfgImapPass" placeholder="••••••••">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Inbox folder name (e.g. INBOX)</label>
+      <input class="form-input" id="cfgInboxFolder" placeholder="INBOX">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Sent folders (comma-separated)</label>
+      <input class="form-input" id="cfgSentFolders" placeholder="Sent,INBOX.Sent">
+    </div>
+    <div class="form-row">
+      <button class="btn btn-ghost btn-sm" onclick="testImap()">List folders (test)</button>
+      <div id="imapTestResult" style="margin-top:8px; font-family:var(--mono); font-size:11px; color:var(--muted);"></div>
+    </div>
+
+    <div class="form-section">Anthropic API</div>
+    <div class="form-row">
+      <label class="form-label">API Key</label>
+      <input class="form-input" type="password" id="cfgApiKey" placeholder="sk-ant-...">
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:20px;">
+      <button class="btn btn-accent" onclick="saveSettings()">Save</button>
+      <button class="btn btn-ghost" onclick="closeSettings()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- System Prompt Modal -->
+<div class="modal-overlay hidden" id="promptModal" onclick="closeIfOverlay(event)">
+  <div class="modal" style="width:640px;">
+    <div class="modal-title">🧠 System Prompt</div>
+    <div id="promptMeta" class="text-muted text-sm" style="margin-bottom:12px;"></div>
+    <textarea class="textarea" id="promptText" style="min-height:300px; font-size:11px;"></textarea>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-accent" onclick="savePrompt()">Save</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('promptModal').classList.add('hidden')">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentEmailId = null;
+let currentFilter = 'all';
+let currentPage = 1;
+let selectedSuggestion = null;
+let suggestions = [];
+let searchTimeout = null;
+
+// ── Init ──────────────────────────────────────────────────────────────────
+async function init() {
+  await loadStats();
+  await loadEmails();
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const r = await fetch('/api/stats');
+  const s = await r.json();
+  document.getElementById('statPending').textContent = `⏳ ${s.pending} pending replies`;
+  document.getElementById('statReplied').textContent = `✓ ${s.replied} replied`;
+  document.getElementById('statFeedback').textContent = `🧠 ${s.feedback_count} learned`;
+  document.getElementById('navAll').textContent = s.total;
+  document.getElementById('navPending').textContent = s.pending;
+  document.getElementById('navReplied').textContent = s.replied;
+  document.getElementById('navNoReply').textContent = s.no_reply;
+  if (s.pending > 0) {
+    document.getElementById('statPending').classList.add('warn');
+    document.getElementById('statPending').classList.remove('ok');
+  }
+}
+
+// ── Email List ─────────────────────────────────────────────────────────────
+async function loadEmails() {
+  const search = document.getElementById('searchInput').value;
+  const url = `/api/emails?folder=inbox&status=${currentFilter}&page=${currentPage}&search=${encodeURIComponent(search)}`;
+  const r = await fetch(url);
+  const data = await r.json();
+
+  const list = document.getElementById('emailList');
+  list.innerHTML = '';
+
+  if (!data.emails || data.emails.length === 0) {
+    list.innerHTML = '<div style="padding:24px; color:var(--muted); text-align:center; font-size:13px;">No emails in this view.</div>';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  data.emails.forEach(e => {
+    const item = document.createElement('div');
+    item.className = 'email-item' + (currentEmailId === e.id ? ' active' : '');
+    if (!e.is_replied && e.needs_reply) item.classList.add('unread');
+
+    const dotClass = e.is_replied ? 'dot-replied' : (e.needs_reply ? 'dot-pending' : 'dot-noreply');
+    const dateStr = e.date ? new Date(e.date).toLocaleDateString('en', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+    const fromShort = (e.sender || '').replace(/<.*>/, '').trim() || e.sender;
+
+    item.innerHTML = `
+      <div class="email-item-header">
+        <div class="email-from"><span class="status-dot ${dotClass}"></span>${escHtml(fromShort)}</div>
+        <div class="email-date">${dateStr}</div>
+      </div>
+      <div class="email-subject">${escHtml(e.subject || '(no subject)')}</div>
+      <div class="email-preview">${escHtml(e.body_preview || '')}</div>
+    `;
+    item.onclick = () => openEmail(e.id, item);
+    list.appendChild(item);
+  });
+
+  // Pagination
+  const total = data.total;
+  const pages = Math.ceil(total / data.per_page);
+  const pag = document.getElementById('pagination');
+  pag.innerHTML = '';
+  if (pages > 1) {
+    for (let i = 1; i <= pages; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-ghost btn-sm' + (i === currentPage ? ' active' : '');
+      btn.style.minWidth = '32px';
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; loadEmails(); };
+      pag.appendChild(btn);
+    }
+  }
+}
+
+function setFilter(status, el) {
+  currentFilter = status;
+  currentPage = 1;
+  // Update tabs
+  document.querySelectorAll('.filter-tab, .nav-item').forEach(t => {
+    if (t.dataset.status) t.classList.toggle('active', t.dataset.status === status);
+  });
+  loadEmails();
+}
+
+function debounceSearch() {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => { currentPage = 1; loadEmails(); }, 300);
+}
+
+// ── Open Email ─────────────────────────────────────────────────────────────
+async function openEmail(id, itemEl) {
+  currentEmailId = id;
+  selectedSuggestion = null;
+  suggestions = [];
+
+  // Highlight
+  document.querySelectorAll('.email-item').forEach(i => i.classList.remove('active'));
+  if (itemEl) itemEl.classList.add('active');
+
+  const r = await fetch(`/api/emails/${encodeURIComponent(id)}`);
+  const e = await r.json();
+
+  document.getElementById('detailEmpty').classList.add('hidden');
+  document.getElementById('detailContent').classList.remove('hidden');
+
+  document.getElementById('detailSubject').textContent = e.subject || '(no subject)';
+  document.getElementById('detailFrom').textContent = e.sender || '';
+  document.getElementById('detailDate').textContent = e.date ? new Date(e.date).toLocaleString('en') : '';
+  document.getElementById('detailBody').textContent = e.body || '(empty message)';
+
+  // Reset AI panel
+  document.getElementById('aiContent').innerHTML = '<div style="color:var(--muted); font-size:12px; font-family:var(--mono); padding:8px;">Select an email, then click the "AI suggestions" button.</div>';
+  document.getElementById('feedbackSection').style.display = 'none';
+  document.getElementById('aiStatus').textContent = '';
+}
+
+// ── AI Suggestions ─────────────────────────────────────────────────────────
+async function loadSuggestions() {
+  if (!currentEmailId) return;
+  const btn = document.getElementById('suggestBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generating...';
+
+  document.getElementById('aiContent').innerHTML = `
+    <div class="ai-loading">
+      <div class="spinner"></div>
+      <div>Generating suggestions...</div>
+    </div>`;
+  document.getElementById('feedbackSection').style.display = 'none';
+
+  const r = await fetch(`/api/emails/${encodeURIComponent(currentEmailId)}/suggestions`);
+  const data = await r.json();
+
+  btn.disabled = false;
+  btn.textContent = '🤖 AI suggestions';
+
+  if (data.error) {
+    document.getElementById('aiContent').innerHTML = `<div class="no-reply-banner"><div class="icon">⚠</div>${escHtml(data.error)}</div>`;
+    return;
+  }
+
+  if (!data.needs_reply) {
+    document.getElementById('aiContent').innerHTML = `
+      <div class="no-reply-banner">
+        <div class="icon">🤖</div>
+        <strong>No reply needed</strong><br>
+        <span style="font-size:12px; margin-top:4px; display:block;">${escHtml(data.reason || '')}</span>
+      </div>`;
+    document.getElementById('feedbackSection').style.display = 'flex';
+    // Mark in db
+    await fetch(`/api/emails/${encodeURIComponent(currentEmailId)}/mark`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({needs_reply: 0})
+    });
+    loadStats();
+    loadEmails();
+    return;
+  }
+
+  suggestions = data.suggestions || [];
+  renderSuggestions();
+  document.getElementById('feedbackSection').style.display = 'flex';
+  document.getElementById('aiStatus').textContent = `${suggestions.length} suggestions ready`;
+}
+
+function renderSuggestions() {
+  const container = document.getElementById('aiContent');
+  container.innerHTML = '';
+  suggestions.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'suggestion-card' + (selectedSuggestion === s.id ? ' selected' : '');
+    card.innerHTML = `
+      <div class="suggestion-header">
+        <div class="suggestion-label">${escHtml(s.label)}</div>
+        <div class="suggestion-num">${s.id}</div>
+      </div>
+      <div class="suggestion-body">${escHtml(s.text)}</div>`;
+    card.onclick = () => selectSuggestion(s.id);
+    container.appendChild(card);
+  });
+}
+
+function selectSuggestion(id) {
+  selectedSuggestion = id;
+  renderSuggestions();
+  document.getElementById('acceptBtn').disabled = false;
+}
+
+// ── Feedback ──────────────────────────────────────────────────────────────
+function toggleReject() {
+  const area = document.getElementById('rejectArea');
+  area.classList.toggle('hidden');
+}
+
+async function submitFeedback() {
+  if (!selectedSuggestion || !currentEmailId) return;
+  const s = suggestions.find(x => x.id === selectedSuggestion);
+  await fetch('/api/feedback', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      email_id: currentEmailId,
+      chosen_option: selectedSuggestion,
+      chosen_text: s ? s.text : ''
+    })
+  });
+  showToast('Feedback saved! Email marked as replied.', 'ok');
+  document.getElementById('feedbackSection').style.display = 'none';
+  document.getElementById('aiContent').innerHTML = '<div style="color:var(--ok);font-size:13px;padding:12px;">✓ Replied</div>';
+  loadStats();
+  loadEmails();
+}
+
+async function submitRejection() {
+  if (!currentEmailId) return;
+  const reason = document.getElementById('rejectReason').value;
+  const custom = document.getElementById('customReply').value;
+  await fetch('/api/feedback', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      email_id: currentEmailId,
+      chosen_option: 0,
+      rejection_reason: reason,
+      custom_reply: custom
+    })
+  });
+  showToast('Rejection recorded. The system will learn from it.', 'ok');
+  document.getElementById('rejectArea').classList.add('hidden');
+}
+
+// ── Mark helpers ──────────────────────────────────────────────────────────
+async function markNoReply() {
+  if (!currentEmailId) return;
+  await fetch(`/api/emails/${encodeURIComponent(currentEmailId)}/mark`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({needs_reply:0})
+  });
+  showToast('Marked: no reply needed', 'ok');
+  loadStats(); loadEmails();
+}
+
+async function markReplied() {
+  if (!currentEmailId) return;
+  await fetch(`/api/emails/${encodeURIComponent(currentEmailId)}/mark`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({is_replied:1, needs_reply:0})
+  });
+  showToast('Marked: replied', 'ok');
+  loadStats(); loadEmails();
+}
+
+// ── Sync ──────────────────────────────────────────────────────────────────
+async function syncEmails() {
+  const btn = document.getElementById('syncBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Syncing...';
+  const r = await fetch('/api/sync', {method:'POST'});
+  const data = await r.json();
+  btn.disabled = false;
+  btn.textContent = '⟳ Sync';
+  if (data.error) {
+    showToast('Hiba: ' + data.error, 'err');
+  } else {
+    showToast(`✓ ${data.synced} emails synced`, 'ok');
+    loadStats(); loadEmails();
+  }
+}
+
+// ── Settings ──────────────────────────────────────────────────────────────
+async function showSettings() {
+  const r = await fetch('/api/config');
+  const cfg = await r.json();
+  document.getElementById('cfgImapHost').value = cfg.imap_host || '';
+  document.getElementById('cfgImapPort').value = cfg.imap_port || '993';
+  document.getElementById('cfgImapUser').value = cfg.imap_user || '';
+  document.getElementById('cfgImapPass').value = cfg.imap_pass === '***' ? '' : (cfg.imap_pass || '');
+  document.getElementById('cfgInboxFolder').value = cfg.inbox_folder || 'INBOX';
+  document.getElementById('cfgSentFolders').value = cfg.sent_folders || '';
+  document.getElementById('cfgSyncMonths').value = cfg.sync_months || '3';
+  document.getElementById('cfgApiKey').value = '';
+  document.getElementById('settingsModal').classList.remove('hidden');
+}
+
+async function saveSettings() {
+  const data = {
+    imap_host: document.getElementById('cfgImapHost').value,
+    imap_port: document.getElementById('cfgImapPort').value,
+    imap_user: document.getElementById('cfgImapUser').value,
+    imap_pass: document.getElementById('cfgImapPass').value || '***',
+    inbox_folder: document.getElementById('cfgInboxFolder').value || 'INBOX',
+    sent_folders: document.getElementById('cfgSentFolders').value,
+    sync_months: document.getElementById('cfgSyncMonths').value || '3',
+    anthropic_api_key: document.getElementById('cfgApiKey').value || '***',
+  };
+  await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+  closeSettings();
+  showToast('Settings saved!', 'ok');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.add('hidden');
+}
+
+async function testImap() {
+  const result = document.getElementById('imapTestResult');
+  result.textContent = 'Connecting...';
+  const r = await fetch('/api/imap/folders', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      host: document.getElementById('cfgImapHost').value,
+      port: document.getElementById('cfgImapPort').value || 993,
+      user: document.getElementById('cfgImapUser').value,
+      pass: document.getElementById('cfgImapPass').value,
+    })
+  });
+  const data = await r.json();
+  if (data.error) {
+    result.style.color = 'var(--danger)';
+    result.textContent = 'Error: ' + data.error;
+  } else {
+    result.style.color = 'var(--ok)';
+    result.textContent = 'Folders: ' + data.folders.join(', ');
+  }
+}
+
+// ── Prompt ────────────────────────────────────────────────────────────────
+async function showPromptPanel() {
+  const r = await fetch('/api/system-prompt');
+  const data = await r.json();
+  document.getElementById('promptText').value = data.prompt || '(not generated yet)';
+  document.getElementById('promptMeta').textContent = data.generated_at
+    ? `Generated: ${new Date(data.generated_at).toLocaleString('en')} | ${data.email_count} emails`
+    : 'Not generated yet.';
+  document.getElementById('promptModal').classList.remove('hidden');
+}
+
+async function savePrompt() {
+  const text = document.getElementById('promptText').value;
+  await fetch('/api/system-prompt', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({prompt: text})
+  });
+  document.getElementById('promptModal').classList.add('hidden');
+  showToast('System prompt saved!', 'ok');
+}
+
+async function generatePrompt() {
+  const btn = document.getElementById('generateBtn');
+  btn.textContent = '⏳ Generating...';
+  const r = await fetch('/api/system-prompt/generate', {method:'POST'});
+  const data = await r.json();
+  btn.textContent = '⚡ Generate...';
+  if (data.error) {
+    showToast('Error: ' + data.error, 'err');
+  } else {
+    showToast(`System prompt generated from ${data.email_count} emails!`, 'ok');
+    showPromptPanel();
+  }
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────
+function closeIfOverlay(e) {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.classList.add('hidden');
+  }
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let toastTimer = null;
+function showToast(msg, type='ok') {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 3500);
+}
+
+init();
+</script>
+</body>
+</html>
